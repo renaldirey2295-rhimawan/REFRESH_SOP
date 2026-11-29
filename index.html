@@ -28,24 +28,13 @@
 </style>
 </head>
 <body>
-<div id="loginView" class="loginWrap">
-  <div class="panel loginPanel">
-    <div style="font-size:12px;font-weight:900;color:#1769aa;letter-spacing:1.5px">AREA OPERATIONS SYSTEM</div>
-    <h1 style="color:#102a43;margin:8px 0">SOP LIBRARY<br>& SOP CHECKING</h1>
-    <p class="muted">Pusat referensi dan pengecekan seluruh dokumen SOP.</p>
-    <div class="field"><label>User ID</label><input id="loginId" autocomplete="username" placeholder="Contoh: TL001"></div>
-    <div class="field"><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Masukkan password"></div>
-    <button class="primary" style="width:100%;padding:15px" onclick="login()">LOGIN</button>
-    <p id="loginMsg" class="muted" style="font-size:13px"></p>
-  </div>
-</div>
-<div id="appView" class="hidden">
+<div id="appView">
   <header class="hero">
-    <div><div style="font-size:11px;letter-spacing:2px;font-weight:900;color:#bfe7f5">AREA OPERATIONS • SOP REFERENCE</div><h1>SOP REFRESH TRAINING REPORT</h1><p>Pusat referensi dan pengecekan seluruh dokumen SOP.</p></div>
-    <div class="heroTag">SOP LIBRARY • V2.0</div>
+    <div><div style="font-size:11px;letter-spacing:2px;font-weight:900;color:#bfe7f5">AREA OPERATIONS • SOP REFERENCE</div><h1>SOP LIBRARY & SOP CHECKING</h1><p>Pusat referensi dan pengecekan seluruh dokumen SOP.</p></div>
+    <div class="heroTag">SOP LIBRARY • PUBLIC ACCESS V3.0</div>
   </header>
   <main class="wrap">
-    <div class="topline"><div><b id="welcome"></b><div id="scope" class="muted" style="font-size:12px;margin-top:4px"></div></div><button class="secondary" onclick="logout()">LOGOUT</button></div>
+    <div class="topline"><div><b>REFERENSI SOP OPERASIONAL</b><div class="muted" style="font-size:12px;margin-top:4px">Pilih kategori Section untuk melihat dokumen SOP.</div></div></div>
     <nav class="nav" id="nav"></nav>
     <section id="page"></section>
   </main>
@@ -57,8 +46,8 @@ const CONFIG_API_URL = 'https://script.google.com/macros/s/AKfycbwaSZxh5mXdzWf_U
 // Isi dengan URL deployment Web App yang berakhiran /exec.
 // Contoh format: https://script.google.com/macros/s/AKfy.../exec
 
-let session = null, data = null, currentPage = 'dashboard', selectedScores = {}, activeDraft = null, activeDraftCategory = '';
-const menu = [['dashboard','Dashboard'],['sop','SOP Library']];
+let data = null, currentPage = 'sop';
+const menu = [['sop','SOP Library']];
 function api(payload){
  return new Promise((resolve,reject)=>{
   if(!CONFIG_API_URL.startsWith('https://script.google.com/')) return reject(new Error('URL Apps Script belum dipasang di index.html.'));
@@ -76,45 +65,25 @@ function api(payload){
   document.body.appendChild(script);
  });
 }
-function authPayload(extra={}){return {...extra,userId:session.userId,password:session.password};}
-async function login(){
- const userId=val('loginId').trim().toUpperCase(),password=val('loginPass');
- msg('loginMsg','Memeriksa akun...');
- try{
-  const r=await api({action:'login',userId,password});
-  session={userId,password,...r.user};
-  currentPage = 'dashboard';
-  await refreshData();showApp();render();
- }catch(e){msg('loginMsg',e.message);}
-}
 async function refreshData(){
- // Untuk konsep SOP Library, cukup ambil data bootstrap.
- // Login, pembatasan akses akun, dan sumber MASTER SOP tetap memakai backend lama.
- data=await api(authPayload({action:'bootstrap'}));
+ // Endpoint publik hanya mengembalikan katalog SOP; tidak meminta identitas atau password.
+ data=await api({action:'publicSopLibrary'});
  data.sops=(data.sops||[]).filter(s=>String(s.status||'ACTIVE').toUpperCase()==='ACTIVE');
 }
-function showApp(){
- document.getElementById('loginView').classList.add('hidden');
- document.getElementById('appView').classList.remove('hidden');
- document.getElementById('welcome').textContent=session.fullName+' • '+session.role;
- document.getElementById('scope').textContent=session.role==='AM'?'Akses seluruh area':'Store: '+session.storeName;
+async function startApp(){
+ const page=document.getElementById('page');
+ page.innerHTML='<div class="panel notice">Memuat katalog SOP terbaru...</div>';
+ try{await refreshData();render();}
+ catch(e){page.innerHTML='<div class="panel"><h3 class="sectionTitle">Gagal memuat SOP</h3><p class="muted">'+esc(e.message)+'</p><button class="primary" onclick="startApp()">COBA LAGI</button></div>';}
 }
-function logout(){session=null;data=null;document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
 function render(){
  const nav=document.getElementById('nav');
  nav.innerHTML='';
- [['dashboard','Dashboard'],['sop','SOP Library']].forEach(m=>{
-  const b=document.createElement('button');
-  b.textContent=m[1];
-  b.className=currentPage===m[0]?'active':'';
-  b.onclick=()=>{currentPage=m[0];render();};
-  nav.appendChild(b);
- });
+ const b=document.createElement('button');
+ b.textContent='SOP Library';b.className='active';nav.appendChild(b);
  const page=document.getElementById('page');
- const fn={dashboard:dashboardPage,sop:sopPage};
- if(!fn[currentPage]) currentPage='dashboard';
  page.innerHTML='';
- page.appendChild(fn[currentPage]());
+ page.appendChild(sopPage());
 }
 function el(tag,cls,html){const x=document.createElement(tag);if(cls)x.className=cls;if(html!==undefined)x.innerHTML=html;return x;}
 function val(id){return document.getElementById(id)?.value||''}
@@ -592,13 +561,12 @@ function sopPage(){
  panel.appendChild(el('div','topline',`
   <div><h3 class="sectionTitle" style="margin:0">SOP Library</h3>
   <div class="muted" style="font-size:12px;margin-top:5px">Daftar seluruh SOP aktif berdasarkan Department dan kategori.</div></div>
-  ${session.role==='AM'?'<button class="primary" id="syncSopBtn">SYNC SOP SEKARANG</button>':''}
  `));
  panel.appendChild(el('div','notice','Data diambil dari spreadsheet sumber yang sudah tersinkron ke MASTER SOP. Klik BUKA SOP untuk membuka dokumen sumber; izin akses dokumen mengikuti pengaturan Google Drive.'));
  const controls=el('div','formRow');
  controls.innerHTML=`
   <div class="field"><label>CARI SOP / NAMA MATERI / KODE</label><input id="sopSearch" placeholder="Ketik kata kunci..."></div>
-  <div class="field"><label>FILTER DEPARTMENT</label><select id="sopDeptFilter"><option value="">Semua Department</option><option value="FRONT">FRONT</option><option value="BACK">BACK</option><option value="SPECIAL">SPECIAL</option></select></div>
+  <div class="field"><label>FILTER DEPARTMENT</label><select id="sopDeptFilter"><option value="">Semua Department</option></select></div>
   <div class="field"><label>FILTER KATEGORI</label><select id="sopCategoryFilter"><option value="">Semua Kategori</option></select></div>
   <div class="field"><label>JENIS MATERI</label><select id="sopTypeFilter"><option value="">Semua Jenis</option><option value="PRODUCT & PROCESS">PRODUCT & PROCESS</option><option value="PREPARATION">PREPARATION</option></select></div>`;
  panel.appendChild(controls);
@@ -610,6 +578,8 @@ function sopPage(){
  const dept=controls.querySelector('#sopDeptFilter');
  const category=controls.querySelector('#sopCategoryFilter');
  const type=controls.querySelector('#sopTypeFilter');
+ const departments=[...new Set((data.sops||[]).map(s=>String(s.department||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ dept.innerHTML='<option value="">Semua Department</option>'+departments.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
 
  function loadCategories(){
   const selectedDept=dept.value;
@@ -678,18 +648,6 @@ function sopPage(){
  category.addEventListener('change',draw);
  type.addEventListener('change',draw);
  search.addEventListener('input',draw);
- const syncButton=panel.querySelector('#syncSopBtn');
- if(syncButton) syncButton.onclick=async()=>{
-  syncButton.disabled=true;syncButton.textContent='SINKRONISASI...';
-  try{
-   const r=await api(authPayload({action:'syncSopSource'}));
-   await refreshData();
-   alert(r.message+' Total materi: '+r.imported+
-    (r.missingTabs&&r.missingTabs.length?'\\nTab tidak ditemukan: '+r.missingTabs.join(', '):''));
-   loadCategories();draw();
-  }catch(e){alert(e.message);}
-  finally{syncButton.disabled=false;syncButton.textContent='SYNC SOP SEKARANG';}
- };
  loadCategories();
  draw();
  return root;
@@ -764,6 +722,7 @@ async function updatePassword(){
  try{const r=await api(authPayload({action:'updateUser',targetUserId:val('uId'),newPassword:val('uPass')}));msg('userMsg',r.message);}
  catch(e){msg('userMsg',e.message);}
 }
+document.addEventListener('DOMContentLoaded',startApp);
 </script>
 </body>
 </html>
