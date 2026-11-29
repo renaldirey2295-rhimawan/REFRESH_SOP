@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SOP Refresh Training Report</title>
+<title>SOP Library & SOP Checking</title>
 <style>
 :root{--navy:#102a43;--blue:#1769aa;--cyan:#25a6c7;--gold:#f5b544;--bg:#f3f6fa;--ink:#243447;--muted:#6b7c93;--white:#fff;--green:#16865b;--red:#c0392b;--shadow:0 12px 32px #102a4314}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:700}.primary{background:var(--blue);color:#fff}.secondary{background:#e8f1f8;color:var(--navy)}.danger{background:#fff0ef;color:var(--red)}.muted{color:var(--muted)}.hidden{display:none!important}
@@ -16,14 +16,23 @@
 .draftCategory{padding:8px 10px;margin:5px 0;background:#edf4fa;border-radius:8px;display:flex;justify-content:space-between;gap:8px}
 .status.draft{background:#fff1d6;color:#8a5a00;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700}
 .rowBetween{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.sopLibraryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sopLibraryCard{background:#fff;border:1px solid #e1e9f0;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sopLibraryMeta{display:flex;gap:7px;flex-wrap:wrap}
+.sopLibraryCard h4{margin:0;color:#17324d;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.sopLibraryCode{font-size:12px;line-height:1.5}
+.sopOpenLink{display:inline-block;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:800;align-self:flex-start;margin-top:3px}
+@media(max-width:700px){.sopLibraryGrid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
 <div id="loginView" class="loginWrap">
   <div class="panel loginPanel">
     <div style="font-size:12px;font-weight:900;color:#1769aa;letter-spacing:1.5px">AREA OPERATIONS SYSTEM</div>
-    <h1 style="color:#102a43;margin:8px 0">SOP REFRESH<br>TRAINING REPORT</h1>
-    <p class="muted">Improve Knowledge. Improve Performance.</p>
+    <h1 style="color:#102a43;margin:8px 0">SOP LIBRARY<br>& SOP CHECKING</h1>
+    <p class="muted">Pusat referensi dan pengecekan seluruh dokumen SOP.</p>
     <div class="field"><label>User ID</label><input id="loginId" autocomplete="username" placeholder="Contoh: TL001"></div>
     <div class="field"><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Masukkan password"></div>
     <button class="primary" style="width:100%;padding:15px" onclick="login()">LOGIN</button>
@@ -32,15 +41,15 @@
 </div>
 <div id="appView" class="hidden">
   <header class="hero">
-    <div><div style="font-size:11px;letter-spacing:2px;font-weight:900;color:#bfe7f5">AREA TRAINING MONITORING</div><h1>SOP REFRESH TRAINING REPORT</h1><p>Improve Knowledge. Improve Performance.</p></div>
-    <div class="heroTag">WEEKLY SOP REFRESH • V1.0</div>
+    <div><div style="font-size:11px;letter-spacing:2px;font-weight:900;color:#bfe7f5">AREA OPERATIONS • SOP REFERENCE</div><h1>SOP REFRESH TRAINING REPORT</h1><p>Pusat referensi dan pengecekan seluruh dokumen SOP.</p></div>
+    <div class="heroTag">SOP LIBRARY • V2.0</div>
   </header>
   <main class="wrap">
     <div class="topline"><div><b id="welcome"></b><div id="scope" class="muted" style="font-size:12px;margin-top:4px"></div></div><button class="secondary" onclick="logout()">LOGOUT</button></div>
     <nav class="nav" id="nav"></nav>
     <section id="page"></section>
   </main>
-  <div class="footer">SOP REFRESH TRAINING REPORT V1.1 • Area Operations</div>
+  <div class="footer">SOP LIBRARY & SOP CHECKING • Area Operations</div>
 </div>
 <script>
 /* PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL BELOW */
@@ -49,11 +58,7 @@ const CONFIG_API_URL = 'https://script.google.com/macros/s/AKfycbwaSZxh5mXdzWf_U
 // Contoh format: https://script.google.com/macros/s/AKfy.../exec
 
 let session = null, data = null, currentPage = 'dashboard', selectedScores = {}, activeDraft = null, activeDraftCategory = '';
-const menu = [
- ['dashboard','Dashboard'],['program','Weekly Program'],['input','Input Training'],['drafts','Draft Training'],
- ['crew','Master Crew'],['sop','SOP Library'],['report','Kesimpulan'],
- ['history','Training History'],['users','User Access']
-];
+const menu = [['dashboard','Dashboard'],['sop','SOP Library']];
 function api(payload){
  return new Promise((resolve,reject)=>{
   if(!CONFIG_API_URL.startsWith('https://script.google.com/')) return reject(new Error('URL Apps Script belum dipasang di index.html.'));
@@ -83,11 +88,10 @@ async function login(){
  }catch(e){msg('loginMsg',e.message);}
 }
 async function refreshData(){
+ // Untuk konsep SOP Library, cukup ambil data bootstrap.
+ // Login, pembatasan akses akun, dan sumber MASTER SOP tetap memakai backend lama.
  data=await api(authPayload({action:'bootstrap'}));
- const report=await api(authPayload({action:'getReport'}));
- data.details=report.details||[];
- const draftData=await api(authPayload({action:'getDrafts'}));
- data.drafts=draftData.drafts||[];
+ data.sops=(data.sops||[]).filter(s=>String(s.status||'ACTIVE').toUpperCase()==='ACTIVE');
 }
 function showApp(){
  document.getElementById('loginView').classList.add('hidden');
@@ -97,17 +101,20 @@ function showApp(){
 }
 function logout(){session=null;data=null;document.getElementById('appView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
 function render(){
- const nav=document.getElementById('nav');nav.innerHTML='';
- const visibleMenu = session.role === 'TL'
-   ? menu.filter(m => ['dashboard','input','drafts','sop','report'].includes(m[0]))
-   : menu;
- visibleMenu.forEach(m=>{
-  const b=document.createElement('button');b.textContent=m[1];b.className=currentPage===m[0]?'active':'';
-  b.onclick=()=>{currentPage=m[0];render()};nav.appendChild(b);
+ const nav=document.getElementById('nav');
+ nav.innerHTML='';
+ [['dashboard','Dashboard'],['sop','SOP Library']].forEach(m=>{
+  const b=document.createElement('button');
+  b.textContent=m[1];
+  b.className=currentPage===m[0]?'active':'';
+  b.onclick=()=>{currentPage=m[0];render();};
+  nav.appendChild(b);
  });
  const page=document.getElementById('page');
- const fn={dashboard:dashboardPage,program:programPage,input:inputPage,drafts:draftsPage,crew:crewPage,sop:sopPage,report:reportPage,history:historyPage,users:usersPage};
- page.innerHTML='';page.appendChild(fn[currentPage]());
+ const fn={dashboard:dashboardPage,sop:sopPage};
+ if(!fn[currentPage]) currentPage='dashboard';
+ page.innerHTML='';
+ page.appendChild(fn[currentPage]());
 }
 function el(tag,cls,html){const x=document.createElement(tag);if(cls)x.className=cls;if(html!==undefined)x.innerHTML=html;return x;}
 function val(id){return document.getElementById(id)?.value||''}
@@ -120,47 +127,23 @@ function selectField(label,id,opts){return `<div class="field"><label>${label}</
 function dateNow(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});}
 function dashboardPage(){
  const root=el('div');
- const results=data.results||[],crew=data.crew||[];
- if(session.role==='TL'){
-  const ownResults=results.filter(r =>
-   String(r.storeId||'')===String(session.storeId||'') ||
-   String(r.storeName||'')===String(session.storeName||'')
-  );
-  const understood=ownResults.filter(r=>String(r.status||'').toUpperCase()==='SUDAH MEMAHAMI').length;
-  const follow=ownResults.filter(r=>String(r.status||'').toUpperCase()!=='SUDAH MEMAHAMI').length;
-  const sopCount=(data.sops||[]).filter(s=>s.status!=='INACTIVE').length;
-  const grid=el('div','grid');
-  [metric('TOTAL REFRESH TRAINING',ownResults.length),
-   metric('SUDAH MEMAHAMI',understood),
-   metric('PERLU PENGUATAN',follow),
-   metric('MATERI SOP AKTIF',sopCount)
-  ].forEach(x=>grid.appendChild(x));
-  root.appendChild(grid);
-  root.appendChild(el('div','panel',`<h3 class="sectionTitle">Dashboard Training — ${esc(session.storeName||'Store Saya')}</h3>
-   <p class="muted">Pantau hasil refresh training crew di store kamu dan akses materi SOP terbaru.</p>
-   <div class="actions">
-    <button class="primary" id="goInputTraining">INPUT TRAINING</button>
-    <button class="secondary" id="goSopLibrary">BUKA SOP LIBRARY</button>
-   </div>`));
-  root.appendChild(el('div','panel',`<h3 class="sectionTitle">Riwayat Refresh Terbaru</h3>
-   ${table(['Tanggal','Crew','Department','Kategori','Nilai','Kesimpulan'],
-    ownResults.slice().reverse().slice(0,10).map(r=>[
-     r.trainingDate,r.crewName,r.department,r.section,
-     Number(r.average||0).toFixed(2),statusPill(r.status)
-    ]),true)}`));
-  root.querySelector('#goInputTraining').onclick=()=>{currentPage='input';render();};
-  root.querySelector('#goSopLibrary').onclick=()=>{currentPage='sop';render();};
-  return root;
- }
- const latestByCrew={};results.forEach(r=>{const k=r.programId+'|'+r.nik;if(!latestByCrew[k]||latestByCrew[k].attempt<r.attempt)latestByCrew[k]=r;});
- const latest=Object.values(latestByCrew),understood=latest.filter(r=>r.status==='SUDAH MEMAHAMI').length,follow=latest.filter(r=>r.status!=='SUDAH MEMAHAMI').length;
- const targetPrograms=(data.programs||[]).filter(p=>p.status==='ACTIVE');
- const activeTarget=targetPrograms.reduce((n,p)=>n+crew.filter(c=>c.department===p.department&&c.section===p.section).length,0);
- const done=latest.length,percent=activeTarget?Math.min(100,Math.round(done/activeTarget*100)):0;
- const grid=el('div','grid');[metric('ACTIVE CREW',crew.length),metric('ACTIVE PROGRAM',targetPrograms.length),metric('SUDAH MEMAHAMI',understood),metric('PERLU FOLLOW-UP',follow)].forEach(x=>grid.appendChild(x));root.appendChild(grid);
- root.appendChild(el('div','panel',`<h3 class="sectionTitle">Weekly Training Overview</h3><div style="font-size:13px;color:#66788a">Target indikatif dari program aktif • ${done} hasil evaluasi tercatat</div><div style="height:13px;background:#e7edf3;border-radius:20px;margin:14px 0;overflow:hidden"><div style="height:100%;width:${percent}%;background:linear-gradient(90deg,#1769aa,#25a6c7);border-radius:20px"></div></div><b>${percent}% completion indikatif</b><p class="muted" style="font-size:12px">Catatan: angka completion menghitung hasil evaluasi crew yang sudah masuk dibanding target aktif. Jika ada beberapa program aktif dengan section yang sama, target dapat terhitung lebih dari satu kali.</p>`));
- root.appendChild(el('div','panel',`<h3 class="sectionTitle">Program Aktif</h3>${targetPrograms.length?table(['Program','Periode','Department','Section','Target'],targetPrograms.map(p=>[p.name,p.weekLabel,p.department,p.section,p.targetCount])):'<div class="empty">Belum ada program aktif.</div>'}`));
- root.appendChild(el('div','panel',`<h3 class="sectionTitle">Evaluasi Terbaru</h3>${table(['Tanggal','Crew','Store','Section','Attempt','Average','Status'],results.slice().reverse().slice(0,10).map(r=>[r.trainingDate,r.crewName,r.storeName,r.section,r.attempt,r.average.toFixed(2),statusPill(r.status)]),true)}`));
+ const sops=data.sops||[];
+ const departments=[...new Set(sops.map(s=>String(s.department||'').trim()).filter(Boolean))];
+ const categories=[...new Set(sops.map(s=>String(s.department||'')+'|'+String(s.category||'')))].filter(x=>!x.endsWith('|'));
+ const grid=el('div','grid');
+ [
+  metric('TOTAL SOP AKTIF',sops.length),
+  metric('DEPARTMENT',departments.length),
+  metric('KATEGORI SOP',categories.length),
+  metric('DOKUMEN BERLINK',sops.filter(s=>/^https?:\/\//i.test(String(s.link||''))).length)
+ ].forEach(x=>grid.appendChild(x));
+ root.appendChild(grid);
+ root.appendChild(el('div','panel',`
+  <h3 class="sectionTitle">SOP Library & SOP Checking</h3>
+  <p class="muted">Seluruh materi SOP ditampilkan berdasarkan Department, kategori sumber, dan jenis materi. Gunakan pencarian untuk menemukan SOP dengan cepat, lalu buka dokumen aslinya untuk pengecekan.</p>
+  <div class="actions"><button class="primary" id="openSopLibrary">BUKA SOP LIBRARY</button></div>
+ `));
+ root.querySelector('#openSopLibrary').onclick=()=>{currentPage='sop';render();};
  return root;
 }
 function table(headers,rows,rawLast=false){
@@ -606,48 +589,108 @@ async function saveCrew(){
 function sopPage(){
  const root=el('div');
  const panel=el('div','panel');
- panel.appendChild(el('div','topline',`<div><h3 class="sectionTitle" style="margin:0">SOP Library</h3><div class="muted" style="font-size:12px;margin-top:5px">Daftar materi tersinkron dari spreadsheet sumber SOP.</div></div>${session.role==='AM'?'<button class="primary" id="syncSopBtn">SYNC SOP SEKARANG</button>':''}`));
- panel.appendChild(el('div','notice','Sistem membaca kolom A-B untuk Product & Process dan kolom D-E untuk Preparation, mulai baris 4 pada setiap sheet sumber.'));
+ panel.appendChild(el('div','topline',`
+  <div><h3 class="sectionTitle" style="margin:0">SOP Library</h3>
+  <div class="muted" style="font-size:12px;margin-top:5px">Daftar seluruh SOP aktif berdasarkan Department dan kategori.</div></div>
+  ${session.role==='AM'?'<button class="primary" id="syncSopBtn">SYNC SOP SEKARANG</button>':''}
+ `));
+ panel.appendChild(el('div','notice','Data diambil dari spreadsheet sumber yang sudah tersinkron ke MASTER SOP. Klik BUKA SOP untuk membuka dokumen sumber; izin akses dokumen mengikuti pengaturan Google Drive.'));
  const controls=el('div','formRow');
- controls.innerHTML=`<div class="field"><label>Cari nama materi / kode SOP</label><input id="sopSearch" placeholder="Ketik nama menu atau preparation..."></div><div class="field"><label>Filter Department</label><select id="sopDeptFilter"><option value="">Semua Department</option><option>FRONT</option><option>BACK</option><option>SPECIAL</option></select></div>`;
+ controls.innerHTML=`
+  <div class="field"><label>CARI SOP / NAMA MATERI / KODE</label><input id="sopSearch" placeholder="Ketik kata kunci..."></div>
+  <div class="field"><label>FILTER DEPARTMENT</label><select id="sopDeptFilter"><option value="">Semua Department</option><option value="FRONT">FRONT</option><option value="BACK">BACK</option><option value="SPECIAL">SPECIAL</option></select></div>
+  <div class="field"><label>FILTER KATEGORI</label><select id="sopCategoryFilter"><option value="">Semua Kategori</option></select></div>
+  <div class="field"><label>JENIS MATERI</label><select id="sopTypeFilter"><option value="">Semua Jenis</option><option value="PRODUCT & PROCESS">PRODUCT & PROCESS</option><option value="PREPARATION">PREPARATION</option></select></div>`;
  panel.appendChild(controls);
  const list=el('div');
  panel.appendChild(list);
  root.appendChild(panel);
 
- function draw(){
-  const q=val('sopSearch').toLowerCase();
-  const dept=val('sopDeptFilter');
-  const items=(data.sops||[]).filter(s=>(!dept||s.department===dept)&&
-    (!q||[s.title,s.code,s.category,s.itemType].join(' ').toLowerCase().includes(q)))
-    .sort((a,b)=>a.department.localeCompare(b.department)||a.category.localeCompare(b.category)||a.sequence-b.sequence||a.title.localeCompare(b.title));
-  const rows=items.map(s=>{
-    const safeLink=String(s.link||'').trim();
-    const validLink=/^https?:\/\//i.test(safeLink);
-    const documentLink=validLink
-      ? `<a class="secondary openSopLink" href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:700;white-space:nowrap">BUKA SOP ↗</a>`
-      : '<span class="pill warn">LINK BELUM TERSEDIA</span>';
-    return [
-      s.department,s.category,s.itemType||s.standard,s.title,
-      s.status||'ACTIVE',
-      documentLink
-    ];
-  });
-  list.innerHTML=`<div class="topline" style="margin:14px 0"><b>${items.length} materi ditemukan</b><span class="muted" style="font-size:12px">Total library: ${(data.sops||[]).length}</span></div>${table(['Department','Sheet Sumber','Jenis Materi','Nama Materi','Status','Dokumen'],rows,true)}`;
+ const search=controls.querySelector('#sopSearch');
+ const dept=controls.querySelector('#sopDeptFilter');
+ const category=controls.querySelector('#sopCategoryFilter');
+ const type=controls.querySelector('#sopTypeFilter');
+
+ function loadCategories(){
+  const selectedDept=dept.value;
+  const cats=[...new Set((data.sops||[])
+   .filter(s=>!selectedDept||s.department===selectedDept)
+   .map(s=>String(s.category||'').trim()).filter(Boolean))]
+   .sort((a,b)=>a.localeCompare(b,'id'));
+  const previous=category.value;
+  category.innerHTML='<option value="">Semua Kategori</option>'+
+   cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if(cats.includes(previous)) category.value=previous;
  }
+ function draw(){
+  const q=search.value.trim().toLowerCase();
+  const items=(data.sops||[]).filter(s=>{
+   const hay=[s.title,s.code,s.category,s.department,s.itemType,s.standard,s.section].join(' ').toLowerCase();
+   return (!dept.value||s.department===dept.value) &&
+    (!category.value||String(s.category||'')===category.value) &&
+    (!type.value||String(s.itemType||s.standard||'')===type.value) &&
+    (!q||hay.includes(q));
+  }).sort((a,b)=>
+   String(a.department||'').localeCompare(String(b.department||'')) ||
+   String(a.category||'').localeCompare(String(b.category||'')) ||
+   Number(a.sequence||0)-Number(b.sequence||0) ||
+   String(a.title||'').localeCompare(String(b.title||''),'id')
+  );
+
+  if(!items.length){
+   list.innerHTML='<div class="empty">Tidak ada SOP yang sesuai dengan filter pencarian.</div>';
+   return;
+  }
+
+  const groups={};
+  items.forEach(s=>{
+   const key=(s.department||'TANPA DEPARTMENT')+' • '+(s.category||'TANPA KATEGORI');
+   if(!groups[key]) groups[key]=[];
+   groups[key].push(s);
+  });
+
+  list.innerHTML=`<div class="topline" style="margin:16px 0">
+   <b>${items.length} SOP ditemukan</b>
+   <span class="muted" style="font-size:12px">Total SOP aktif: ${(data.sops||[]).length}</span>
+  </div>`+Object.entries(groups).map(([group,rows])=>`
+   <div style="margin-top:18px">
+    <h3 class="sectionTitle" style="font-size:16px;margin-bottom:10px">${esc(group)} <span class="muted" style="font-size:12px">(${rows.length})</span></h3>
+    <div class="sopLibraryGrid">
+     ${rows.map(s=>{
+      const link=String(s.link||'').trim();
+      const valid=/^https?:\/\//i.test(link);
+      return `<article class="sopLibraryCard">
+       <div class="sopLibraryMeta">
+        <span class="pill">${esc(s.department||'-')}</span>
+        <span class="pill">${esc(s.itemType||s.standard||'SOP')}</span>
+       </div>
+       <h4>${esc(s.title||'Tanpa Judul')}</h4>
+       <div class="muted sopLibraryCode">${s.code?'Kode: '+esc(s.code)+' • ':''}Kategori: ${esc(s.category||'-')}</div>
+       ${valid
+        ? `<a class="primary sopOpenLink" href="${esc(link)}" target="_blank" rel="noopener noreferrer">BUKA SOP ↗</a>`
+        : '<span class="pill warn">LINK BELUM TERSEDIA</span>'}
+      </article>`;
+     }).join('')}
+    </div>
+   </div>`).join('');
+ }
+ dept.addEventListener('change',()=>{loadCategories();draw();});
+ category.addEventListener('change',draw);
+ type.addEventListener('change',draw);
+ search.addEventListener('input',draw);
  const syncButton=panel.querySelector('#syncSopBtn');
  if(syncButton) syncButton.onclick=async()=>{
-  const btn=syncButton;btn.disabled=true;btn.textContent='SINKRONISASI...';
+  syncButton.disabled=true;syncButton.textContent='SINKRONISASI...';
   try{
    const r=await api(authPayload({action:'syncSopSource'}));
    await refreshData();
-   alert(r.message+' Total materi: '+r.imported+(r.missingTabs&&r.missingTabs.length?'\\nTab tidak ditemukan: '+r.missingTabs.join(', '):''));
-   draw();
+   alert(r.message+' Total materi: '+r.imported+
+    (r.missingTabs&&r.missingTabs.length?'\\nTab tidak ditemukan: '+r.missingTabs.join(', '):''));
+   loadCategories();draw();
   }catch(e){alert(e.message);}
-  finally{btn.disabled=false;btn.textContent='SYNC SOP SEKARANG';}
+  finally{syncButton.disabled=false;syncButton.textContent='SYNC SOP SEKARANG';}
  };
- controls.querySelector('#sopSearch').addEventListener('input',draw);
- controls.querySelector('#sopDeptFilter').addEventListener('change',draw);
+ loadCategories();
  draw();
  return root;
 }
