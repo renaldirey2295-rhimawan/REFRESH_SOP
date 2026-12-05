@@ -30,6 +30,8 @@
 /* Header setiap kelompok Department/Kategori ikut menempel di bawah area filter. */
 .sopGroupHeader{position:sticky;top:var(--sop-sticky-height,220px);z-index:50;background:#edf4f9;padding:12px 14px;border:1px solid #dce7ef;border-radius:10px;box-shadow:0 3px 8px #102a4310;}
 .sopGroupBlock{margin-top:18px;}
+/* Header khusus PRODUCT ISP ikut menempel saat berpindah dari daftar SOP ke tabel master barang. */
+.productIspStickyHeader{position:sticky;top:var(--sop-sticky-height,220px);z-index:60;background:#fff;padding:12px 10px;border:1px solid #dce7ef;border-radius:10px;box-shadow:0 3px 8px #102a4310;margin:0 0 10px;}
 @media(max-width:700px){.sopLibraryGrid{grid-template-columns:1fr}.sopLibrarySticky{padding-bottom:8px}.sopGroupHeader{top:var(--sop-sticky-height,310px)}}
 
 </style>
@@ -662,7 +664,7 @@ function sopPage(){
     return !q || text.includes(q);
    });
    list.innerHTML += `<section style="margin-top:26px">
-    <div class="topline" style="margin-bottom:12px">
+    <div class="topline productIspStickyHeader">
      <div><h3 class="sectionTitle" style="margin:0">MASTER NAMA BARANG — PRODUCT ISP</h3>
      <div class="muted" style="font-size:12px;margin-top:4px">Data terpisah dari kolom D–J spreadsheet sumber, satu baris untuk setiap nama barang.</div></div>
      <span class="pill">${productRows.length} Barang</span>
