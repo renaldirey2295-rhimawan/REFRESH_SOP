@@ -31,7 +31,7 @@
 <div id="appView">
   <header class="hero">
     <div><div style="font-size:11px;letter-spacing:2px;font-weight:900;color:#bfe7f5">AREA OPERATIONS • SOP REFERENCE</div><h1>SOP LIBRARY & SOP CHECKING</h1><p>Pusat referensi dan pengecekan seluruh dokumen SOP.</p></div>
-    <div class="heroTag">SOP LIBRARY • PUBLIC ACCESS V3.0</div>
+    <div class="heroTag">SOP LIBRARY • PUBLIC ACCESS V3.1</div>
   </header>
   <main class="wrap">
     <div class="topline"><div><b>REFERENSI SOP OPERASIONAL</b><div class="muted" style="font-size:12px;margin-top:4px">Pilih kategori Section untuk melihat dokumen SOP.</div></div></div>
@@ -643,6 +643,29 @@ function sopPage(){
      }).join('')}
     </div>
    </div>`).join('');
+
+  // Tabel master barang khusus kategori PRODUCT ISP, terpisah dari daftar SOP A:B.
+  const productIspSelected = String(category.value || '').trim().toUpperCase() === 'PRODUCT ISP';
+  const productIspVisibleInResults = items.some(s => String(s.category || '').trim().toUpperCase() === 'PRODUCT ISP');
+  if (productIspSelected || productIspVisibleInResults) {
+   const productRows = (data.productIspItems || []).filter(r => {
+    const text = [r.code,r.name,r.unit,r.quantity,r.shippingUnit,r.stockQuantity,r.stockUnit].join(' ').toLowerCase();
+    return !q || text.includes(q);
+   });
+   list.innerHTML += `<section style="margin-top:26px">
+    <div class="topline" style="margin-bottom:12px">
+     <div><h3 class="sectionTitle" style="margin:0">MASTER NAMA BARANG — PRODUCT ISP</h3>
+     <div class="muted" style="font-size:12px;margin-top:4px">Data terpisah dari kolom D–J spreadsheet sumber, satu baris untuk setiap nama barang.</div></div>
+     <span class="pill">${productRows.length} Barang</span>
+    </div>
+    ${productRows.length ? `<div class="tableWrap"><table style="min-width:850px"><thead><tr>
+     <th>KODE</th><th>NAMA BARANG</th><th>SATUAN</th><th>QTY</th><th>SAT KRM</th><th>QTY</th><th>SAT STK</th>
+    </tr></thead><tbody>${productRows.map(r=>`<tr>
+     <td>${esc(r.code||'-')}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.unit||'-')}</td>
+     <td>${esc(r.quantity||'-')}</td><td>${esc(r.shippingUnit||'-')}</td><td>${esc(r.stockQuantity||'-')}</td><td>${esc(r.stockUnit||'-')}</td>
+    </tr>`).join('')}</tbody></table></div>` : '<div class="empty">Tidak ada nama barang yang sesuai dengan pencarian.</div>'}
+   </section>`;
+  }
  }
  dept.addEventListener('change',()=>{loadCategories();draw();});
  category.addEventListener('change',draw);
