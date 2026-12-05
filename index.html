@@ -23,7 +23,14 @@
 .sopLibraryCard h4{margin:0;color:#17324d;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .sopLibraryCode{font-size:12px;line-height:1.5}
 .sopOpenLink{display:inline-block;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:800;align-self:flex-start;margin-top:3px}
-@media(max-width:700px){.sopLibraryGrid{grid-template-columns:1fr}}
+/* Area judul, informasi, dan filter tetap terlihat saat halaman digulir. */
+.sopLibrarySticky{position:sticky;top:0;z-index:100;background:#fff;padding:2px 0 10px;box-shadow:0 8px 14px -14px #102a43;}
+.sopLibrarySticky .notice{margin:12px 0;}
+.sopLibrarySticky .formRow{background:#fff;padding-bottom:2px;}
+/* Header setiap kelompok Department/Kategori ikut menempel di bawah area filter. */
+.sopGroupHeader{position:sticky;top:var(--sop-sticky-height,220px);z-index:50;background:#edf4f9;padding:12px 14px;border:1px solid #dce7ef;border-radius:10px;box-shadow:0 3px 8px #102a4310;}
+.sopGroupBlock{margin-top:18px;}
+@media(max-width:700px){.sopLibraryGrid{grid-template-columns:1fr}.sopLibrarySticky{padding-bottom:8px}.sopGroupHeader{top:var(--sop-sticky-height,310px)}}
 
 </style>
 </head>
@@ -558,18 +565,20 @@ async function saveCrew(){
 function sopPage(){
  const root=el('div');
  const panel=el('div','panel');
- panel.appendChild(el('div','topline',`
+ const stickyHeader=el('div','sopLibrarySticky');
+ stickyHeader.appendChild(el('div','topline',`
   <div><h3 class="sectionTitle" style="margin:0">SOP Library</h3>
   <div class="muted" style="font-size:12px;margin-top:5px">Daftar seluruh SOP aktif berdasarkan Department dan kategori.</div></div>
  `));
- panel.appendChild(el('div','notice','Data diambil dari spreadsheet sumber yang sudah tersinkron ke MASTER SOP. Klik BUKA SOP untuk membuka dokumen sumber; izin akses dokumen mengikuti pengaturan Google Drive.'));
+ stickyHeader.appendChild(el('div','notice','Data diambil dari spreadsheet sumber yang sudah tersinkron ke MASTER SOP. Klik BUKA SOP untuk membuka dokumen sumber; izin akses dokumen mengikuti pengaturan Google Drive.'));
  const controls=el('div','formRow');
  controls.innerHTML=`
   <div class="field"><label>CARI SOP / NAMA MATERI / KODE</label><input id="sopSearch" placeholder="Ketik kata kunci..."></div>
   <div class="field"><label>FILTER DEPARTMENT</label><select id="sopDeptFilter"><option value="">Semua Department</option></select></div>
   <div class="field"><label>FILTER KATEGORI</label><select id="sopCategoryFilter"><option value="">Semua Kategori</option></select></div>
   <div class="field"><label>JENIS MATERI</label><select id="sopTypeFilter"><option value="">Semua Jenis</option><option value="PRODUCT & PROCESS">PRODUCT & PROCESS</option><option value="PREPARATION">PREPARATION</option></select></div>`;
- panel.appendChild(controls);
+ stickyHeader.appendChild(controls);
+ panel.appendChild(stickyHeader);
  const list=el('div');
  panel.appendChild(list);
  root.appendChild(panel);
@@ -623,8 +632,8 @@ function sopPage(){
    <b>${items.length} SOP ditemukan</b>
    <span class="muted" style="font-size:12px">Total SOP aktif: ${(data.sops||[]).length}</span>
   </div>`+Object.entries(groups).map(([group,rows])=>`
-   <div style="margin-top:18px">
-    <h3 class="sectionTitle" style="font-size:16px;margin-bottom:10px">${esc(group)} <span class="muted" style="font-size:12px">(${rows.length})</span></h3>
+   <div class="sopGroupBlock">
+    <h3 class="sectionTitle sopGroupHeader" style="font-size:16px;margin-bottom:10px">${esc(group)} <span class="muted" style="font-size:12px">(${rows.length})</span></h3>
     <div class="sopLibraryGrid">
      ${rows.map(s=>{
       const link=String(s.link||'').trim();
@@ -666,6 +675,11 @@ function sopPage(){
     </tr>`).join('')}</tbody></table></div>` : '<div class="empty">Tidak ada nama barang yang sesuai dengan pencarian.</div>'}
    </section>`;
   }
+  // Hitung tinggi area filter agar header kelompok menempel tepat di bawahnya.
+  requestAnimationFrame(()=>{
+   const h=stickyHeader.getBoundingClientRect().height;
+   panel.style.setProperty('--sop-sticky-height',Math.ceil(h)+'px');
+  });
  }
  dept.addEventListener('change',()=>{loadCategories();draw();});
  category.addEventListener('change',draw);
