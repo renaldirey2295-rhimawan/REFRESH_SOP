@@ -30,12 +30,25 @@
 /* Header setiap kelompok Department/Kategori ikut menempel di bawah area filter. */
 .sopGroupHeader{position:sticky;top:var(--sop-sticky-height,220px);z-index:50;background:#edf4f9;padding:12px 14px;border:1px solid #dce7ef;border-radius:10px;box-shadow:0 3px 8px #102a4310;}
 .sopGroupBlock{margin-top:18px;}
-/* Header kartu MASTER NAMA BARANG menempel tepat di bawah filter SOP. */
-.productIspStickyHeader{position:sticky;top:var(--sop-sticky-height,220px);z-index:80;background:#fff;padding:12px 10px;border:1px solid #dce7ef;border-radius:10px;box-shadow:0 3px 8px #102a4310;margin:0 0 10px;}
-/* Header kolom tabel menempel di bawah kartu MASTER NAMA BARANG. */
-.productIspTableWrap{overflow:visible;border:1px solid #e6edf3;border-radius:12px;}
-.productIspTableWrap th{position:sticky;top:calc(var(--sop-sticky-height,220px) + var(--product-isp-header-height,76px));z-index:70;background:#edf4f9;}
-@media(max-width:700px){.sopLibraryGrid{grid-template-columns:1fr}.sopLibrarySticky{padding-bottom:8px}.sopGroupHeader{top:var(--sop-sticky-height,310px)}}
+/* Master PRODUCT ISP: judul dan jumlah barang tetap terlihat pada desktop. */
+.productIspSection{margin-top:26px;}
+.productIspHeading{position:sticky;top:var(--sop-sticky-height,220px);z-index:45;background:#fff;padding:12px 0 10px;border-bottom:1px solid #e6edf3;}
+.productIspTableWrap{overflow:auto;border:1px solid #e6edf3;border-radius:12px;max-height:70vh;}
+.productIspTableWrap table{min-width:850px;}
+.productIspTableWrap thead th{position:sticky;top:0;z-index:5;background:#edf4f9;}
+/* Mobile: matikan sticky bertingkat agar tidak menutupi konten dan memberi ruang baca. */
+@media(max-width:700px){
+ .sopLibraryGrid{grid-template-columns:1fr}
+ .sopLibrarySticky{position:static;top:auto;padding:2px 0 8px;box-shadow:none}
+ .sopGroupHeader{position:static;top:auto;box-shadow:none}
+ .productIspHeading{position:static;top:auto;padding:8px 0 10px;border-bottom:0}
+ .productIspTableWrap{max-height:none;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch}
+ .productIspTableWrap thead th{position:static}
+ .productIspTableWrap table{min-width:760px}
+ .productIspSection .sectionTitle{font-size:16px;line-height:1.35}
+ .productIspSection .productIspHeading .topline{align-items:flex-start;gap:8px}
+ .productIspSection .productIspHeading .pill{white-space:nowrap}
+}
 
 </style>
 </head>
@@ -666,13 +679,13 @@ function sopPage(){
     const text = [r.code,r.name,r.unit,r.quantity,r.shippingUnit,r.stockQuantity,r.stockUnit].join(' ').toLowerCase();
     return !q || text.includes(q);
    });
-   list.innerHTML += `<section style="margin-top:26px">
-    <div class="topline productIspStickyHeader">
+   list.innerHTML += `<section class="productIspSection">
+    <div class="topline productIspHeading" style="margin-bottom:12px">
      <div><h3 class="sectionTitle" style="margin:0">MASTER NAMA BARANG — PRODUCT ISP</h3>
      <div class="muted" style="font-size:12px;margin-top:4px">Data terpisah dari kolom D–J spreadsheet sumber, satu baris untuk setiap nama barang.</div></div>
      <span class="pill">${productRows.length} Barang</span>
     </div>
-    ${productRows.length ? `<div class="productIspTableWrap"><table style="min-width:850px"><thead><tr>
+    ${productRows.length ? `<div class="productIspTableWrap"><table><thead><tr>
      <th>KODE</th><th>NAMA BARANG</th><th>SATUAN</th><th>QTY</th><th>SAT KRM</th><th>QTY</th><th>SAT STK</th>
     </tr></thead><tbody>${productRows.map(r=>`<tr>
      <td>${esc(r.code||'-')}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.unit||'-')}</td>
@@ -684,10 +697,6 @@ function sopPage(){
   requestAnimationFrame(()=>{
    const h=stickyHeader.getBoundingClientRect().height;
    panel.style.setProperty('--sop-sticky-height',Math.ceil(h)+'px');
-   const productHeader=panel.querySelector('.productIspStickyHeader');
-   if(productHeader){
-    panel.style.setProperty('--product-isp-header-height',Math.ceil(productHeader.getBoundingClientRect().height)+'px');
-   }
   });
  }
  dept.addEventListener('change',()=>{loadCategories();draw();});
